@@ -310,4 +310,32 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    id: "0009_alteration_lines",
+    description: "Let one order hold both new work and repairs, so a visit is one bill",
+    run: (db) => {
+      /* A client brings two shirts to be taken in and orders a kurta. That
+       * is one visit, one conversation and one payment, and it should be one
+       * bill - not an order and an alteration with their balances kept
+       * apart.
+       *
+       * The flag goes on the LINE, so an order can hold both. Orders that
+       * are entirely repairs keep orders.kind = 'alteration' and get every
+       * line flagged here, which means one rule now finds every repair in
+       * the shop: any order holding at least one flagged line. */
+      if (!hasColumn(db, "order_items", "is_alteration")) {
+        db.exec(
+          "ALTER TABLE order_items ADD COLUMN is_alteration INTEGER NOT NULL DEFAULT 0",
+        );
+      }
+      db.exec(`
+        UPDATE order_items SET is_alteration = 1
+         WHERE is_alteration = 0
+           AND order_id IN (SELECT id FROM orders WHERE kind = 'alteration')
+      `);
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS order_items_alteration_idx ON order_items (is_alteration)",
+      );
+    },
+  },
 ];

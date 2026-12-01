@@ -306,7 +306,16 @@ export function listOrders(options?: {
 }) {
   const conditions = [];
   if (options?.status) conditions.push(eq(orders.status, options.status));
-  if (options?.kind) conditions.push(eq(orders.kind, options.kind));
+  if (options?.kind === "order") conditions.push(eq(orders.kind, "order"));
+  /* "alteration" means "has a repair on it", not "is nothing but repairs".
+     A visit where a kurta was ordered and two shirts taken in belongs in the
+     Alterations list too - that is where he looks for the shirts. */
+  if (options?.kind === "alteration") {
+    conditions.push(
+      sql`EXISTS (SELECT 1 FROM order_items oi
+                   WHERE oi.order_id = orders.id AND oi.is_alteration = 1)`,
+    );
+  }
   if (options?.clientId) conditions.push(eq(orders.clientId, options.clientId));
   if (options?.search) {
     const q = `%${options.search.toLowerCase()}%`;
@@ -341,9 +350,11 @@ export function listOrders(options?: {
       /* What was asked for, in his own words. Empty for new work, where the
          garment names say it; on an alteration it IS the job. */
       workNotes: sql<string>`COALESCE((
-        SELECT GROUP_CONCAT(oi.item_notes, ' / ')
+        SELECT GROUP_CONCAT(oi.garment_label || ': ' || oi.item_notes, ' / ')
           FROM order_items oi
-         WHERE oi.order_id = orders.id AND COALESCE(oi.item_notes, '') <> ''
+         WHERE oi.order_id = orders.id
+           AND oi.is_alteration = 1
+           AND COALESCE(oi.item_notes, '') <> ''
       ), '')`,
       garments: sql<string>`COALESCE((
         SELECT GROUP_CONCAT(label, ', ') FROM (

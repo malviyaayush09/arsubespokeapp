@@ -12,7 +12,11 @@ import { RepeatOrderButton } from "@/components/repeat-order";
 import { OrderStatusBar } from "@/components/order-status";
 import { OrderItemCard } from "@/components/order-item-card";
 import { OrderBilling } from "@/components/order-billing";
-import { AddGarmentForm, OrderMetaForm } from "@/components/order-extras";
+import {
+  AddAlterationForm,
+  AddGarmentForm,
+  OrderMetaForm,
+} from "@/components/order-extras";
 import { DeleteOrderButton } from "@/components/danger-buttons";
 import { requireUnlocked } from "@/lib/security";
 import type { OrderStatus } from "@/db/schema";
@@ -161,6 +165,12 @@ export default async function OrderPage({
           )}
 
           <AddGarmentForm orderId={order.id} garments={garments} />
+
+          {/* Only on a NEW order. On an alteration every line is already a
+              repair, and the form above adds them. */}
+          {order.kind === "order" ? (
+            <AddAlterationForm orderId={order.id} garments={garments} />
+          ) : null}
         </div>
 
         <div className="space-y-4 lg:col-span-2">

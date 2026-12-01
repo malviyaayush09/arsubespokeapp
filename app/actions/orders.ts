@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { asc, eq } from "drizzle-orm";
+import { asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@/db";
 import {
@@ -942,6 +942,7 @@ export async function createAlteration(
           /* His cloth, by definition - it is his garment. */
           fabricSource: "client",
           itemNotes: line.work,
+          isAlteration: true,
           sortOrder: index * 10,
         })
         .run();
@@ -959,4 +960,61 @@ export async function createAlteration(
   revalidatePath("/alterations");
   revalidatePath(`/clients/${clientId}`);
   redirect(`/orders/${orderId}`);
+}
+
+/**
+ * Add a repair to an order that already exists.
+ *
+ * The case this is for: a client comes in to order a kurta AND hand over two
+ * shirts to be taken in. One visit, one conversation, one payment - so one
+ * bill. Putting the repairs in their own order would have split his money
+ * across two balances and handed the client two pieces of paper.
+ */
+export async function addAlterationLine(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const orderId = Number(formData.get("orderId"));
+  if (!Number.isFinite(orderId)) return { error: "Unknown order" };
+
+  const work = String(formData.get("work") ?? "").trim();
+  if (work === "") return { error: "Write what needs doing" };
+
+  const priceRaw = String(formData.get("price") ?? "").trim();
+  const paise = parseRupeesToPaise(priceRaw);
+  if (paise === null && priceRaw !== "") {
+    return { error: `"${priceRaw}" is not an amount` };
+  }
+
+  const garmentTypeId = Number(formData.get("garmentTypeId")) || 0;
+  const type = garmentTypeId
+    ? db.select().from(garmentTypes).where(eq(garmentTypes.id, garmentTypeId)).get()
+    : undefined;
+
+  const last = db
+    .select({ sortOrder: orderItems.sortOrder })
+    .from(orderItems)
+    .where(eq(orderItems.orderId, orderId))
+    .orderBy(desc(orderItems.sortOrder))
+    .get();
+
+  db.insert(orderItems)
+    .values({
+      orderId,
+      garmentTypeId: type?.id ?? null,
+      garmentLabel: type?.name ?? "Garment",
+      quantity: 1,
+      stitchingRatePaise: Math.max(0, paise ?? 0),
+      fabricRatePaise: 0,
+      /* His own garment, by definition. */
+      fabricSource: "client",
+      itemNotes: work,
+      isAlteration: true,
+      sortOrder: (last?.sortOrder ?? 0) + 10,
+    })
+    .run();
+
+  touch(orderId);
+  revalidatePath("/alterations");
+  return ok;
 }

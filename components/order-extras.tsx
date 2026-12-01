@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import {
+  addAlterationLine,
   addOrderItem,
   updateOrderMeta,
   type ActionState,
@@ -65,6 +66,77 @@ export function AddGarmentForm({
       <p className="mt-1 text-xs text-muted">
         Saved measurements for this client come across automatically. A tie or a
         pocket square has none — just a price.
+      </p>
+    </div>
+  );
+}
+
+/**
+ * A repair on an order that is mostly new work.
+ *
+ * Sits under "Add a garment" because it is the same motion - something else
+ * to put on this bill - and because a client who is ordering a kurta and
+ * handing over two shirts should not leave with two pieces of paper.
+ */
+export function AddAlterationForm({
+  orderId,
+  garments,
+}: {
+  orderId: number;
+  garments: { id: number; name: string; category: GarmentCategory }[];
+}) {
+  const [state, formAction] = useActionState<ActionState, FormData>(
+    addAlterationLine,
+    {},
+  );
+
+  const byCategory = GARMENT_CATEGORIES.map((category) => ({
+    category,
+    label: CATEGORY_LABELS[category],
+    list: garments.filter((g) => g.category === category),
+  })).filter((section) => section.list.length > 0);
+
+  return (
+    <div className="card p-4">
+      <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">
+        Also taking something in?
+      </h2>
+      <FormError message={state.error} />
+      <form action={formAction} className="space-y-2">
+        <input type="hidden" name="orderId" value={orderId} />
+        <div className="grid gap-2 sm:grid-cols-[9rem_1fr_6rem]">
+          <select className="field" name="garmentTypeId" defaultValue="">
+            <option value="">Garment&hellip;</option>
+            {byCategory.map((section) => (
+              <optgroup key={section.category} label={section.label}>
+                {section.list.map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <input
+            className="field"
+            name="work"
+            placeholder="Take in waist 1 inch"
+            autoComplete="off"
+          />
+          <input
+            className="field tabular-nums"
+            name="price"
+            inputMode="decimal"
+            placeholder="Rs"
+            autoComplete="off"
+          />
+        </div>
+        <SubmitButton className="btn-secondary btn-sm" pendingLabel="Adding&hellip;">
+          Add alteration
+        </SubmitButton>
+      </form>
+      <p className="mt-1 text-xs text-muted">
+        Goes on this same bill. Leave the amount blank if it is free.
       </p>
     </div>
   );

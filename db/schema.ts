@@ -412,6 +412,20 @@ export const orderItems = sqliteTable(
       .default("client"),
     fabricNotes: text("fabric_notes"),
     itemNotes: text("item_notes"),
+    /* This line is a repair, not something being made.
+     *
+     * A client who comes in with two shirts to collect, one to be taken in
+     * and a new kurta to order is ONE visit and should leave with ONE bill.
+     * Keeping repairs in a separate order would have split his money across
+     * two balances for a single conversation at the counter.
+     *
+     * So the flag lives on the LINE. An order where every line carries it is
+     * an alteration (orders.kind), and an order with some of them is a visit
+     * that happened to include a repair. Both reach the Alterations list by
+     * the same rule: any order holding at least one of these. */
+    isAlteration: integer("is_alteration", { mode: "boolean" })
+      .notNull()
+      .default(false),
     /** Per-garment rates. Line total = (stitching + fabric) x quantity. */
     stitchingRatePaise: integer("stitching_rate_paise").notNull().default(0),
     fabricRatePaise: integer("fabric_rate_paise").notNull().default(0),

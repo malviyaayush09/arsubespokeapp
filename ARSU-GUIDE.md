@@ -78,6 +78,12 @@ things and no more:
 
 There is nothing to measure. The garment is on the counter.
 
+**If he is ordering something AND leaving a garment to be altered**, do not
+start a second slip. Take the order as usual, then on the order itself use
+**Also taking something in?** — garment, what needs doing, how much. It goes
+on the same bill, so he pays once and carries one piece of paper. It still
+shows up under Alterations, because that is where you look for the shirt.
+
 It gets a slip number from the same book as your orders, so 1101 is 1101
 whether it is a sherwani or a turn-up. The printed sheet says **Work slip**
 instead of Cutting copy, and the stages are only three: **Order Placed,

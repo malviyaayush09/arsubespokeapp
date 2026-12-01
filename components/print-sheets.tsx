@@ -544,12 +544,19 @@ export function TailorSheet({
               return (
                 <tr key={item.id} className="border-b border-neutral-300 align-top">
                   <td className="py-1 pr-2 tabular-nums">{index + 1}</td>
-                  <td className="py-1 font-semibold">{item.garmentLabel}</td>
+                  <td className="py-1 font-semibold">
+                    {item.garmentLabel}
+                    {item.isAlteration ? (
+                      <span className="ml-1 border border-black px-1 text-[7pt] font-semibold tracking-wide uppercase">
+                        Alteration
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="py-1 pr-4 text-right tabular-nums">{item.quantity}</td>
                   <td className="py-1 pr-3 text-[8.5pt]">
                     {/* Nothing is cut from cloth for a tie, and an alteration
                         is always the client's own garment. */}
-                    {item.category === "accessory" || repair
+                    {item.category === "accessory" || repair || item.isAlteration
                       ? "—"
                       : item.fabricSource === "shop"
                         ? "shop"
@@ -611,6 +618,13 @@ export function ClientSheet({ data, shop }: { data: OrderFull; shop: Shop }) {
             <tr key={item.id} className="border-b border-neutral-300">
               <td className="py-1.5">
                 {item.garmentLabel}
+                {/* Two lines both reading "Shirt" - one made, one taken in -
+                    is a bill a client has to ask about. */}
+                {item.isAlteration ? (
+                  <div className="text-[8.5pt] text-neutral-600">
+                    Alteration{item.itemNotes ? ` - ${item.itemNotes}` : ""}
+                  </div>
+                ) : null}
                 {item.fabricNotes ? (
                   <div className="text-[8.5pt] text-neutral-600">{item.fabricNotes}</div>
                 ) : null}
@@ -748,7 +762,14 @@ export function ShopSheet({ data, shop }: { data: OrderFull; shop: Shop }) {
               return (
                 <tr key={item.id} className="border-b border-neutral-300 align-top">
                   <td className="py-1 pr-2 tabular-nums">{index + 1}</td>
-                  <td className="py-1 font-semibold">{item.garmentLabel}</td>
+                  <td className="py-1 font-semibold">
+                    {item.garmentLabel}
+                    {item.isAlteration ? (
+                      <span className="ml-1 text-[7pt] tracking-wide uppercase">
+                        (alt)
+                      </span>
+                    ) : null}
+                  </td>
                   <td className="py-1 pr-4 text-right tabular-nums">{item.quantity}</td>
                   <td className="py-1 pr-3 text-[8pt]">
                     {item.category === "accessory"

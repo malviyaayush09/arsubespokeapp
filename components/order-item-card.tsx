@@ -25,6 +25,8 @@ export type ItemForCard = {
   /* What kind of thing this is, from the live type - see lib/orders.ts. Only
      decides which controls to draw. */
   category: string | null;
+  /** A repair sitting on an order that is otherwise new work. */
+  isAlteration: boolean;
   /* The snapshot, plus the live field definition for drawing the input. See
      the note in lib/orders.ts: the value is history, the dropdown is not. */
   measurements: (OrderItemMeasurement & {
@@ -89,6 +91,9 @@ export function OrderItemCard({
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-serif text-lg">
           <span className="text-muted">{index + 1}.</span> {item.garmentLabel}
+          {item.isAlteration ? (
+            <span className="ml-2 chip bg-gold-soft text-gold">Alteration</span>
+          ) : null}
           {item.quantity > 1 ? (
             <span className="text-muted"> ×{item.quantity}</span>
           ) : null}
