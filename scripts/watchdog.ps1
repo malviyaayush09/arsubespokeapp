@@ -97,9 +97,18 @@ if ($Install) {
 
 # -- check mode ------------------------------------------------------------
 function Answering {
+  # /api/health first: it is not behind the PIN and answers 200 with JSON.
+  # See the long note on Wait-ForApp in update.ps1 - asking for "/" and
+  # testing for 200 is how a healthy shop came to be declared dead.
+  try {
+    $r = Invoke-WebRequest -Uri "http://127.0.0.1:$Port/api/health" `
+      -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
+    if ($r.StatusCode -eq 200) { return $true }
+  } catch { }
+
   try {
     $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 -ErrorAction Stop
-    return $r.StatusCode -eq 200
+    return ($r.StatusCode -ge 200 -and $r.StatusCode -lt 400)
   } catch {
     # Any answer at all means a server is listening, which is what is being
     # asked here. A 500 is a different problem and not one a restart fixes.

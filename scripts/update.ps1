@@ -103,19 +103,64 @@ function Stop-App {
     }
     Start-Sleep -Seconds 2
   }
+
+  <# And then WAIT for it to actually be free.
+  
+     Killing the holder returns before Windows has finished releasing the
+     socket. Starting the app into that gap gives it EADDRINUSE, it dies, and
+     the scheduled task's own restart policy picks it up a minute later - so
+     the app does come back, just not inside the window anything was watching.
+     That is what the shop's log showed: the update gave up at 22:06:39 and
+     the node process that answered started at 22:10:45. #>
+  foreach ($pass in 1..15) {
+    if (-not (Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)) {
+      return
+    }
+    Start-Sleep -Seconds 1
+  }
+  Log "port $Port is STILL held - the app may fail to start" "Yellow"
 }
 
-<# Ask the app whether it is back. A 307 is the PIN lock, which is a healthy
-   answer: it means something is listening and routing. #>
-function Wait-ForApp([int]$seconds = 60) {
+<#
+  Ask the app whether it is back.
+
+  THIS FUNCTION ONCE DECLARED A HEALTHY SHOP DEAD. It asked for "/" and
+  accepted only 200. Setting a PIN makes "/" answer 307 - a redirect to the
+  unlock screen, which is the app working correctly - and with
+  -MaximumRedirection 0 PowerShell RETURNS that 307 rather than throwing, so
+  it fell past the 200 test, never reached the catch that would have accepted
+  it, and reported failure. Every update after the PIN was set then rolled
+  back a good build and left the shop on the old one.
+
+  So: ask /api/health, which exists for exactly this, is deliberately not
+  behind the PIN, and answers 200 with JSON. Fall back to "/" and accept any
+  2xx or 3xx however it arrives - returned or thrown.
+
+  127.0.0.1 rather than localhost, because the server binds 0.0.0.0, which is
+  IPv4 only, and localhost can resolve to ::1 first.
+#>
+function Wait-ForApp([int]$seconds = 120) {
   Log "checking it answers"
+  $health = "http://127.0.0.1:$Port/api/health"
+  $root   = "http://127.0.0.1:$Port"
+
+  <# Two minutes, not one. The scheduled task restarts a failed start after a
+     minute, so a budget of 60s could not survive a single retry - it declared
+     the shop dead while Windows was still bringing it up. #>
   foreach ($i in 1..([Math]::Ceiling($seconds / 2))) {
     Start-Sleep -Seconds 2
+
     try {
-      $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
+      $r = Invoke-WebRequest -Uri $health -UseBasicParsing -TimeoutSec 5 -ErrorAction Stop
       if ($r.StatusCode -eq 200) { return $true }
+    } catch { }
+
+    try {
+      $r = Invoke-WebRequest -Uri $root -UseBasicParsing -TimeoutSec 5 -MaximumRedirection 0 -ErrorAction Stop
+      if ($r.StatusCode -ge 200 -and $r.StatusCode -lt 400) { return $true }
     } catch {
-      if ($_.Exception.Response.StatusCode.value__ -in 200, 307) { return $true }
+      $code = $_.Exception.Response.StatusCode.value__
+      if ($null -ne $code -and $code -ge 200 -and $code -lt 400) { return $true }
     }
   }
   return $false

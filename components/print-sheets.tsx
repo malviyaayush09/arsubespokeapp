@@ -482,6 +482,86 @@ function MeasurementMatrix({
   );
 }
 
+/* One row of his header block: a ruled label and the value beside it. */
+function FormRow({ label, value }: { label: string; value: string }) {
+  return (
+    <tr>
+      <td className="w-[26mm] border border-black px-1 py-[1.5px] text-[7.5pt] whitespace-nowrap">
+        {label}
+      </td>
+      <td className="border border-black px-1 py-[1.5px] text-[8.5pt]">
+        {value}
+      </td>
+    </tr>
+  );
+}
+
+/**
+ * The top of his own form, reproduced.
+ *
+ * Two ruled blocks with the monogram centred between them: the order and the
+ * client on the left, the studio and the dates on the right. He asked for the
+ * cutting copy to look like the paper he has always used, with the reversed
+ * measurement tables as the single change, and this is that paper.
+ *
+ * The other two copies keep the compact band - they are documents that leave
+ * the shop, not the form he writes on.
+ */
+function HisFormHead({ data, shop }: { data: OrderFull; shop: Shop }) {
+  const { order, client } = data;
+  return (
+    <header className="mb-2 flex items-start justify-between gap-3">
+      <table className="w-[62mm] border-collapse">
+        <tbody>
+          <FormRow label="Order no" value={order.orderNo} />
+          <FormRow label="Order Date" value={formatDate(order.orderDate)} />
+          <FormRow label="Client name" value={client.name} />
+          <FormRow label="Contact" value={client.phone} />
+          <FormRow label="GST No" value={client.gstNo ?? ""} />
+        </tbody>
+      </table>
+
+      {/* The monogram, centred, as on the paper. 135x160 printed about 17mm
+          tall, so it is never scaled up. */}
+      <div className="flex flex-1 flex-col items-center justify-center pt-1">
+        <img
+          src="/logo.png"
+          alt=""
+          width={135}
+          height={160}
+          className="h-[17mm] w-auto"
+        />
+        <div className="mt-0.5 font-serif text-xl tracking-[0.25em]">
+          {shop.name}
+        </div>
+        {shop.tagline ? (
+          <div className="text-[7.5pt] tracking-[0.3em] text-neutral-700 uppercase">
+            {shop.tagline}
+          </div>
+        ) : null}
+      </div>
+
+      <table className="w-[62mm] border-collapse">
+        <tbody>
+          {shop.email ? <FormRow label="Gmail" value={shop.email} /> : null}
+          {shop.storePhone ? (
+            <FormRow label="Store Number" value={shop.storePhone} />
+          ) : null}
+          {shop.phone ? <FormRow label="Mobile" value={shop.phone} /> : null}
+          <FormRow
+            label="Trial Date"
+            value={order.trialDate ? formatDate(order.trialDate) : ""}
+          />
+          <FormRow
+            label="Delivery date"
+            value={order.promisedDate ? formatDate(order.promisedDate) : ""}
+          />
+        </tbody>
+      </table>
+    </header>
+  );
+}
+
 /* ── tailor ───────────────────────────────────────────────────────────── */
 
 export function TailorSheet({
@@ -510,11 +590,12 @@ export function TailorSheet({
 
   return (
     <section className="sheet bg-white p-0 text-black">
-      <HeadBand
-        data={data}
-        shop={shop}
-        copyLabel={repair ? "Work slip" : "Cutting copy"}
-      />
+      <HisFormHead data={data} shop={shop} />
+      {repair ? (
+        <div className="mb-1 text-center text-[8pt] font-semibold tracking-wider uppercase">
+          Alteration &ndash; work slip
+        </div>
+      ) : null}
 
       {owners.map((owner) => (
         <MeasurementMatrix key={owner} owner={owner} items={data.items} />
