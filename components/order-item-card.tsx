@@ -20,7 +20,6 @@ export type ItemForCard = {
   fabricNotes: string | null;
   itemNotes: string | null;
   stitchingRatePaise: number;
-  fabricRatePaise: number;
   lineTotalPaise: number;
   tailorId: number | null;
   /* What kind of thing this is, from the live type - see lib/orders.ts. Only
@@ -215,18 +214,13 @@ export function OrderItemCard({
           </label>
           {sold ? null : (
             <>
+              {/* No fabric RATE here. Cloth is one amount for the whole
+                  order, entered once beside the totals. Two boxes for cloth
+                  money, on two different screens, was the thing he could not
+                  make sense of. This one only asks WHOSE cloth, which the
+                  person cutting needs to know. */}
               <label className="block">
-                <span className="label">Fabric (₹ each)</span>
-                <input
-                  className="field tabular-nums"
-                  name="fabricRate"
-                  type="text"
-                  inputMode="decimal"
-                  defaultValue={paiseToInput(item.fabricRatePaise)}
-                />
-              </label>
-              <label className="block">
-                <span className="label">Fabric from</span>
+                <span className="label">Cloth</span>
                 <select
                   className="field"
                   name="fabricSource"
@@ -266,7 +260,7 @@ export function OrderItemCard({
               </label>
 
               <label className="block">
-                <span className="label">Fabric notes</span>
+                <span className="label">Cloth details</span>
                 <input
                   className="field"
                   name="fabricNotes"

@@ -39,9 +39,18 @@ your own numbers in a book. Put in the trial date and the delivery date.
 many pockets, what cuff, what collar — whatever you would have written beside
 the amount on paper. These are for this garment, this time.
 
-**The money.** The stitching rate fills in by itself. Put the cloth amount in
-**Fabric** — one amount for the whole job, as you write it. Then **Record
-payment** for the advance. The total and the balance work themselves out.
+**The money.** The stitching rate fills in by itself, per garment.
+
+The cloth is **one amount for the whole order**, in **Cloth, whole order** —
+exactly as you write it on your sheet. Not per garment. If the client brought
+their own cloth, leave it at 0.
+
+On each garment there is also a **Cloth** box, and that one is not money: it
+says whose cloth it is, so whoever cuts knows. **Cloth details** beside it is
+for what the cloth is — "Navy wool, 3.2m".
+
+Then **Record payment** for the advance. The total and the balance work
+themselves out.
 
 **Press Print all 3.**
 
@@ -77,6 +86,12 @@ late, what is finished but not collected, and what is owed.
 
 **Same as last time?** Open his old order and press **Repeat this order**. The
 garments, the measurements and the pockets all come across.
+
+**Entered something by mistake?** At the bottom of an order there is
+**Delete this order**, and at the bottom of a client there is **Delete this
+client**. Both say what will go before they do it. A client with orders cannot
+be deleted until those orders are — that is on purpose, so a record of money
+taken is never removed by accident.
 
 ---
 

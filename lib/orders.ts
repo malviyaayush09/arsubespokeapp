@@ -28,17 +28,26 @@ const measurementOwner = alias(garmentTypes, "measurement_owner");
 
 export type LineTotal = {
   stitchingRatePaise: number;
-  fabricRatePaise: number;
   quantity: number;
   lineTotalPaise: number;
 };
 
+/**
+ * What one line on the bill comes to.
+ *
+ * Stitching only. Cloth is ONE amount for the whole order (orders.fabricPaise)
+ * because that is how his bill reads - "stitching 3,600, Fabric 9,400, Grand
+ * Total 13,000" - and because having both a per-garment cloth rate and an
+ * order cloth amount meant two boxes, two places on the printed bill, and no
+ * way to tell which one a figure belonged in. Migration 0006 folded the
+ * per-garment money up into the order; the column is still there and nothing
+ * reads it.
+ */
 export function lineTotal(item: {
   stitchingRatePaise: number;
-  fabricRatePaise: number;
   quantity: number;
 }): number {
-  return (item.stitchingRatePaise + item.fabricRatePaise) * item.quantity;
+  return item.stitchingRatePaise * item.quantity;
 }
 
 /* The names are the ones printed on his own bill, so that a figure on screen
@@ -65,7 +74,7 @@ export type Totals = {
 };
 
 export function computeTotals(input: {
-  items: { stitchingRatePaise: number; fabricRatePaise: number; quantity: number }[];
+  items: { stitchingRatePaise: number; quantity: number }[];
   charges: { amountPaise: number }[];
   /** One cloth amount for the whole job, as on his sheet. */
   fabricPaise?: number;

@@ -107,15 +107,6 @@ export function GarmentTypeForm({ garment }: { garment: GarmentType }) {
             defaultValue={paiseToInput(garment.defaultStitchingPaise)}
           />
         </label>
-        <label className="w-36">
-          <span className="label">Fabric rate ₹</span>
-          <input
-            className="field tabular-nums"
-            name="defaultFabric"
-            inputMode="decimal"
-            defaultValue={paiseToInput(garment.defaultFabricPaise)}
-          />
-        </label>
         <label className="flex items-center gap-2 pb-2.5">
           <input
             type="checkbox"
@@ -439,9 +430,6 @@ export function GarmentTypeList({
             {garment.defaultStitchingPaise > 0 ? (
               <span className="tabular-nums">
                 {formatPaise(garment.defaultStitchingPaise)}
-                {garment.defaultFabricPaise > 0
-                  ? ` + ${formatPaise(garment.defaultFabricPaise)} cloth`
-                  : ""}
               </span>
             ) : (
               <span className="text-gold">No rate set</span>

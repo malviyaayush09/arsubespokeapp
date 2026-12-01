@@ -232,7 +232,9 @@ export async function createOrder(
           /* House rates, copied not referenced. Raising the shirt rate next
              year must never reprice a bill already given to a client. */
           stitchingRatePaise: garment.defaultStitchingPaise,
-          fabricRatePaise: garment.defaultFabricPaise,
+          /* Cloth is one amount on the ORDER (see lib/orders.ts lineTotal).
+             A garment never carries cloth money of its own. */
+          fabricRatePaise: 0,
         })
         .returning({ id: orderItems.id })
         .get();
@@ -312,7 +314,7 @@ export async function repeatOrder(
           fabricNotes: item.fabricNotes,
           itemNotes: item.itemNotes,
           stitchingRatePaise: item.stitchingRatePaise,
-          fabricRatePaise: item.fabricRatePaise,
+          fabricRatePaise: 0,
           sortOrder: item.sortOrder,
           /* Not carried over: who makes this one is decided now. */
           tailorId: null,
@@ -480,7 +482,7 @@ export async function addOrderItem(
         quantity: 1,
         sortOrder: existing.length * 10,
         stitchingRatePaise: garment.defaultStitchingPaise,
-        fabricRatePaise: garment.defaultFabricPaise,
+        fabricRatePaise: 0,
       })
       .returning({ id: orderItems.id })
       .get();
@@ -503,13 +505,9 @@ export async function updateOrderItem(
 
   const quantity = Math.max(1, Number(formData.get("quantity")) || 1);
   const stitching = parseRupeesToPaise(String(formData.get("stitchingRate") ?? ""));
-  const fabric = parseRupeesToPaise(String(formData.get("fabricRate") ?? ""));
 
   if (stitching === null && String(formData.get("stitchingRate") ?? "").trim() !== "") {
-    return { error: "Stitching charge must be a number" };
-  }
-  if (fabric === null && String(formData.get("fabricRate") ?? "").trim() !== "") {
-    return { error: "Fabric cost must be a number" };
+    return { error: "Rate must be a number" };
   }
 
   const fabricSource = String(formData.get("fabricSource") ?? "client");
@@ -524,7 +522,9 @@ export async function updateOrderItem(
     .set({
       quantity,
       stitchingRatePaise: Math.max(0, stitching ?? 0),
-      fabricRatePaise: Math.max(0, fabric ?? 0),
+      /* Deliberately not written: cloth money lives on the order, and 0006
+         emptied this column. Leaving it out of the update means an old row
+         cannot be quietly re-filled by a form that no longer shows it. */
       fabricSource: fabricSource === "shop" ? "shop" : "client",
       tailorId,
       fabricNotes: String(formData.get("fabricNotes") ?? "").trim() || null,

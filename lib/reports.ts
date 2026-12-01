@@ -151,7 +151,10 @@ export function monthlyReport(year: number, month: number) {
       label: orderItems.garmentLabel,
       quantity: sql<number>`SUM(${orderItems.quantity})`,
       lines: sql<number>`COUNT(*)`,
-      valuePaise: sql<number>`SUM((${orderItems.stitchingRatePaise} + ${orderItems.fabricRatePaise}) * ${orderItems.quantity})`,
+      /* Stitching only - cloth is one amount on the ORDER, not on the
+         garment, so adding the per-garment column here would have counted a
+         column that migration 0006 emptied. */
+      valuePaise: sql<number>`SUM(${orderItems.stitchingRatePaise} * ${orderItems.quantity})`,
     })
     .from(orderItems)
     .innerJoin(orders, eq(orderItems.orderId, orders.id))

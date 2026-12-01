@@ -180,8 +180,8 @@ export function OrderBilling({
           <FormError message={fabricState.error} />
           <form action={fabricAction} className="flex flex-wrap items-end gap-2">
             <input type="hidden" name="orderId" value={orderId} />
-            <label className="w-36">
-              <span className="label">Fabric ₹</span>
+            <label className="w-40">
+              <span className="label">Cloth, whole order ₹</span>
               <input
                 className="field tabular-nums"
                 name="fabric"
@@ -190,9 +190,13 @@ export function OrderBilling({
               />
             </label>
             <SubmitButton className="btn-secondary btn-sm" pendingLabel="Saving…">
-              Save fabric
+              Save
             </SubmitButton>
           </form>
+          <p className="mt-1 text-xs text-muted">
+            One amount for all the cloth on this order, as you write it on your
+            sheet. Leave it at 0 when the client brought their own.
+          </p>
         </div>
 
         <div>

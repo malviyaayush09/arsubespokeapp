@@ -178,4 +178,45 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    id: "0006_fabric_in_one_place",
+    description: "Fold per-garment fabric money into the order's single fabric amount",
+    run: (db) => {
+      /* There were two places cloth money could go, and that is one too many.
+       *
+       * 0005 added orders.fabric_paise - one amount for the job, the way his
+       * bill reads - but left order_items.fabric_rate_paise in the line
+       * total, so a garment could carry cloth money AND the order could carry
+       * cloth money, each printing on a different part of the bill. He said
+       * it plainly: he could not tell where to put the fabric rate or how it
+       * was worked out.
+       *
+       * Fold the per-garment money up into the order and zero it. The grand
+       * total is unchanged by construction - what was
+       * sum((stitch + fabric) * qty) + order_fabric becomes
+       * sum(stitch * qty) + (order_fabric + sum(fabric * qty)) - so no bill
+       * already printed disagrees with the app afterwards.
+       *
+       * The COLUMN stays. Migrations here are additive (rule 2), dropping it
+       * would mean a table rebuild, and order_item_measurements holds foreign
+       * keys that make rebuilding order_items unpleasant. Nothing reads it
+       * any more.
+       *
+       * Idempotent because it only moves rows that still hold money and zeros
+       * them in the same statement: a second run finds nothing above zero. */
+      db.exec(`
+        UPDATE orders SET fabric_paise = fabric_paise + COALESCE((
+          SELECT SUM(oi.fabric_rate_paise * oi.quantity)
+            FROM order_items oi
+           WHERE oi.order_id = orders.id
+             AND oi.fabric_rate_paise > 0
+        ), 0)
+        WHERE EXISTS (
+          SELECT 1 FROM order_items oi
+           WHERE oi.order_id = orders.id AND oi.fabric_rate_paise > 0
+        )
+      `);
+      db.exec("UPDATE order_items SET fabric_rate_paise = 0 WHERE fabric_rate_paise > 0");
+    },
+  },
 ];

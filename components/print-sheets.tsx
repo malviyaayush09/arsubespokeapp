@@ -504,7 +504,7 @@ export function ClientSheet({ data, shop }: { data: OrderFull; shop: Shop }) {
               </td>
               <td className="py-1.5 text-right tabular-nums">{item.quantity}</td>
               <td className="py-1.5 text-right tabular-nums">
-                {formatPaisePlain(item.stitchingRatePaise + item.fabricRatePaise)}
+                {formatPaisePlain(item.stitchingRatePaise)}
               </td>
               <td className="py-1.5 text-right tabular-nums">
                 {formatPaisePlain(item.lineTotalPaise)}
@@ -622,8 +622,7 @@ export function ShopSheet({ data, shop }: { data: OrderFull; shop: Shop }) {
               <th className="w-9 py-1 pr-3 text-right font-semibold">Qty</th>
               <th className="w-16 py-1 pr-3 text-left font-semibold">Fabric</th>
               <th className="py-1 text-left font-semibold">Details</th>
-              <th className="w-16 py-1 text-right font-semibold">Stitch ₹</th>
-              <th className="w-14 py-1 text-right font-semibold">Cloth ₹</th>
+              <th className="w-16 py-1 text-right font-semibold">Rate ₹</th>
               <th className="w-16 py-1 text-right font-semibold">Amount ₹</th>
             </tr>
           </thead>
@@ -652,11 +651,6 @@ export function ShopSheet({ data, shop }: { data: OrderFull; shop: Shop }) {
                   </td>
                   <td className="py-1 text-right tabular-nums">
                     {formatPaisePlain(item.stitchingRatePaise)}
-                  </td>
-                  <td className="py-1 text-right tabular-nums">
-                    {item.fabricRatePaise > 0
-                      ? formatPaisePlain(item.fabricRatePaise)
-                      : "—"}
                   </td>
                   <td className="py-1 text-right font-semibold tabular-nums">
                     {formatPaisePlain(item.lineTotalPaise)}
