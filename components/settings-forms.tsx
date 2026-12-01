@@ -7,7 +7,11 @@ import {
   updateSettings,
   type ActionState,
 } from "@/app/actions/settings";
-import { SETTING_KEYS, SETTING_LABELS } from "@/lib/settings-fields";
+import {
+  SETTING_HINTS,
+  SETTING_KEYS,
+  SETTING_LABELS,
+} from "@/lib/settings-fields";
 import { SubmitButton } from "@/components/forms";
 import { FormError } from "@/components/ui";
 
@@ -42,6 +46,11 @@ export function ShopSettingsForm({ values }: { values: Record<string, string> })
               ) : (
                 <input className="field" name={key} defaultValue={values[key] ?? ""} />
               )}
+              {SETTING_HINTS[key] ? (
+                <span className="mt-1 block text-xs text-muted">
+                  {SETTING_HINTS[key]}
+                </span>
+              ) : null}
             </label>
           );
         })}

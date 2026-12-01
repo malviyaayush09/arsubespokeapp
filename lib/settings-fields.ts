@@ -16,6 +16,7 @@ export const SETTING_KEYS = [
   "shop_instagram",
   "bill_footer",
   "shop_terms",
+  "order_no_start",
 ] as const;
 
 export type SettingKey = (typeof SETTING_KEYS)[number];
@@ -30,4 +31,14 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   shop_instagram: "Instagram",
   bill_footer: "Bill footer note",
   shop_terms: "Terms printed at the foot of every copy",
+  order_no_start: "First order number",
+};
+
+/* Shown under the field on the Shop setup screen, where a number on its own
+   would not explain itself. */
+export const SETTING_HINTS: Partial<Record<SettingKey, string>> = {
+  order_no_start:
+    "Where the app starts counting. Set it to the next number in your book, " +
+    "and new orders carry on from there. Orders already written keep their " +
+    "own numbers.",
 };

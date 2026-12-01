@@ -15,3 +15,4 @@ Thumbs.db
 # Build/install transcripts written while setting the project up.
 # Safe to delete; kept out of git rather than removed without asking.
 *.log
+.claude/

@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, getTableColumns, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/sqlite-core";
 import { db } from "@/db";
+import { getSetting } from "@/lib/settings";
 import {
   clients,
   garmentTypes,
@@ -104,20 +105,43 @@ export function computeTotals(input: {
  * out over the phone. Derived from the highest existing number for the year
  * rather than a counter row, so it cannot drift out of step with reality.
  */
-export function nextOrderNo(now = new Date()): string {
-  const yy = String(now.getFullYear()).slice(-2);
-  const rows = db
-    .select({ orderNo: orders.orderNo })
-    .from(orders)
-    .where(sql`${orders.orderNo} LIKE ${yy + "-%"}`)
-    .all();
+/** Where counting starts when the shop has no orders yet. */
+export const DEFAULT_ORDER_NO_START = 1101;
+
+/**
+ * The next number in his book.
+ *
+ * It used to produce 26-0001: a year prefix and a sequence restarting every
+ * January. That is a filing system, and he already has one - a numbered book
+ * that has been counting since long before this app existed. Two numbering
+ * schemes for the same order is one too many, and the one that loses is the
+ * app's.
+ *
+ * So: plain running numbers, carrying on from whatever his book is at, which
+ * he sets once in Shop setup. Numbers already written are never touched - a
+ * bill in a client's hand is not something a later version gets to renumber -
+ * so this takes the highest number in use and the configured start, and goes
+ * one past whichever is larger.
+ */
+export function nextOrderNo(): string {
+  const start = Math.max(
+    1,
+    Math.trunc(Number(getSetting("order_no_start")) || DEFAULT_ORDER_NO_START),
+  );
+
+  /* Only purely numeric order numbers count towards "highest". Anything he
+     has typed himself - "1101-A", a repair slip, an old 26-0001 - is left out
+     of the arithmetic rather than parsed into something surprising. */
+  const rows = db.select({ orderNo: orders.orderNo }).from(orders).all();
 
   let highest = 0;
   for (const row of rows) {
-    const n = Number(row.orderNo.split("-")[1]);
+    if (!/^\d+$/.test(row.orderNo.trim())) continue;
+    const n = Number(row.orderNo.trim());
     if (Number.isFinite(n) && n > highest) highest = n;
   }
-  return `${yy}-${String(highest + 1).padStart(4, "0")}`;
+
+  return String(Math.max(highest + 1, start));
 }
 
 /**

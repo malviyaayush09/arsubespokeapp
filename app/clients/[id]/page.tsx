@@ -10,6 +10,7 @@ import { formatDate } from "@/lib/format";
 import { DueChip, Money, PageHeader, StatusChip } from "@/components/ui";
 import { requireUnlocked } from "@/lib/security";
 import { RepeatOrderButton } from "@/components/repeat-order";
+import { DeleteClientButton } from "@/components/danger-buttons";
 
 export const dynamic = "force-dynamic";
 
@@ -240,6 +241,18 @@ export default async function ClientPage({
                 </table>
               </div>
             )}
+          </section>
+
+          {/* Below the history, never beside it. */}
+          <section className="card border-danger/30 p-4">
+            <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">
+              Delete
+            </h2>
+            <DeleteClientButton
+              clientId={client.id}
+              name={client.name}
+              orderCount={orders.length}
+            />
           </section>
         </div>
       </div>

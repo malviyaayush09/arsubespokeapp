@@ -753,3 +753,83 @@ export async function removePayment(
   touch(orderId);
   return ok;
 }
+
+/**
+ * Delete an order and everything hanging off it.
+ *
+ * The cascade in the schema takes the garments, their frozen measurement
+ * snapshots, the payments, the charges and the status history with it. That
+ * is the whole point of deleting an order - a half-deleted one, with payments
+ * still counted in the day book against an order that no longer exists, would
+ * be worse than keeping it.
+ *
+ * It is not reversible from inside the app. The nightly backup is the way
+ * back, which is why the button says so before it does anything.
+ */
+export async function deleteOrder(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const orderId = Number(formData.get("orderId"));
+  if (!Number.isFinite(orderId)) return { error: "Unknown order" };
+
+  const order = db.select().from(orders).where(eq(orders.id, orderId)).get();
+  if (!order) return { error: "That order is already gone" };
+
+  db.delete(orders).where(eq(orders.id, orderId)).run();
+
+  revalidatePath("/");
+  revalidatePath("/orders");
+  revalidatePath("/daybook");
+  revalidatePath("/reports");
+  revalidatePath(`/clients/${order.clientId}`);
+  redirect("/orders");
+}
+
+/**
+ * Delete a client.
+ *
+ * Refuses while they have orders, and says how many. The database would
+ * refuse anyway - orders.client_id is ON DELETE RESTRICT - but it refuses by
+ * throwing a constraint error, which is not a sentence to put in front of
+ * anybody.
+ *
+ * Deliberately NOT a cascade. An order carries what was charged and what was
+ * paid; deleting a client should not quietly erase the record of money taken
+ * from them. Delete the orders first, on purpose, one at a time, or keep the
+ * client - which costs nothing and leaves the history intact.
+ *
+ * Their saved measurements DO go with them: those describe a person, and
+ * there is no reason to keep a body on file for somebody who is not.
+ */
+export async function deleteClient(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const clientId = Number(formData.get("clientId"));
+  if (!Number.isFinite(clientId)) return { error: "Unknown client" };
+
+  const client = db.select().from(clients).where(eq(clients.id, clientId)).get();
+  if (!client) return { error: "That client is already gone" };
+
+  const theirOrders = db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(eq(orders.clientId, clientId))
+    .all();
+
+  if (theirOrders.length > 0) {
+    return {
+      error:
+        `${client.name} still has ${theirOrders.length} order` +
+        `${theirOrders.length === 1 ? "" : "s"}. Delete ${theirOrders.length === 1 ? "it" : "them"} first, ` +
+        `or leave the client as they are - an old client costs nothing to keep.`,
+    };
+  }
+
+  db.delete(clients).where(eq(clients.id, clientId)).run();
+
+  revalidatePath("/");
+  revalidatePath("/clients");
+  redirect("/clients");
+}

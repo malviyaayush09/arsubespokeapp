@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { settings } from "@/db/schema";
 
@@ -31,6 +32,12 @@ export function getSettingsMap(): Record<string, string> {
   return Object.fromEntries(
     db.select().from(settings).all().map((row) => [row.key, row.value]),
   );
+}
+
+/** One setting by key, or "" if it has never been set. */
+export function getSetting(key: string): string {
+  const row = db.select().from(settings).where(eq(settings.key, key)).get();
+  return row?.value ?? "";
 }
 
 /** The letterhead. Falls back to the studio name so a bill is never nameless. */

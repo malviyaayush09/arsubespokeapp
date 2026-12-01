@@ -13,6 +13,7 @@ import { OrderStatusBar } from "@/components/order-status";
 import { OrderItemCard } from "@/components/order-item-card";
 import { OrderBilling } from "@/components/order-billing";
 import { AddGarmentForm, OrderMetaForm } from "@/components/order-extras";
+import { DeleteOrderButton } from "@/components/danger-buttons";
 import { requireUnlocked } from "@/lib/security";
 import type { OrderStatus } from "@/db/schema";
 import type { TemplateKey } from "@/lib/whatsapp";
@@ -173,6 +174,21 @@ export default async function OrderPage({
             promisedDate={order.promisedDate}
             internalNotes={order.internalNotes}
           />
+
+          {/* Last on the page, on purpose. An order entered by mistake has to
+              be removable, but not from anywhere near the buttons pressed
+              during a working day. */}
+          <div className="card border-danger/30 p-4">
+            <h2 className="mb-3 text-xs font-semibold tracking-wide text-muted uppercase">
+              Delete
+            </h2>
+            <DeleteOrderButton
+              orderId={order.id}
+              orderNo={order.orderNo}
+              garments={items.length}
+              paidPaise={totals.paidPaise}
+            />
+          </div>
 
           {statusEvents.length > 0 ? (
             <div className="card p-4">

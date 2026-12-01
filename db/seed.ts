@@ -227,6 +227,10 @@ const SHOP_SETTINGS: Record<string, string> = {
   shop_email: "arsubespokestudio@gmail.com",
   shop_instagram: "@arsubespokestudio",
   bill_footer: "Thank you. Please bring this receipt when collecting.",
+  /* His book is the numbering authority, not the app. 1101 is simply where
+     it was when this was written - he changes it in Shop setup to whatever
+     the next number in the book actually is. */
+  order_no_start: "1101",
   /* The terms along the bottom of his own sheet, in his wording. */
   shop_terms:
     "Kindly collect your outfits before 8.30pm.\n" +
