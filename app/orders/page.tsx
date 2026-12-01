@@ -20,7 +20,14 @@ export default async function OrdersPage({
     ? (status as OrderStatus)
     : undefined;
 
-  const rows = listOrders({ status: active, search: query || undefined });
+  /* New work only. Alterations have their own list, and mixing them made
+     both harder to read - a repair collected in two days looked like a
+     sherwani running late. */
+  const rows = listOrders({
+    status: active,
+    search: query || undefined,
+    kind: "order",
+  });
   const outstanding = rows
     .filter((r) => r.balancePaise > 0 && r.status !== "cancelled")
     .reduce((sum, r) => sum + r.balancePaise, 0);

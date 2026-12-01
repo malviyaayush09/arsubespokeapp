@@ -219,4 +219,37 @@ export const MIGRATIONS: Migration[] = [
       db.exec("UPDATE order_items SET fabric_rate_paise = 0 WHERE fabric_rate_paise > 0");
     },
   },
+  {
+    id: "0007_alterations",
+    description: "Mark a job as new work or an alteration, and link it to the original",
+    run: (db) => {
+      /* A client walks in with a garment that no longer fits. That is a job
+       * with a client, a price and a day to collect - an order in every way
+       * except three: there is nothing to measure, nothing to cut, and the
+       * instruction is a sentence rather than a set of numbers.
+       *
+       * So it is an order with a kind, not a second table. One day book, one
+       * set of reports, one way to take a payment.
+       *
+       * alteration_of_id points at the order the garment came from when the
+       * shop made it, which is most of the time and is how he knows whether
+       * to charge. ON DELETE SET NULL: deleting a three-year-old order should
+       * not take this year's alteration with it. */
+      if (!hasColumn(db, "orders", "kind")) {
+        db.exec(
+          "ALTER TABLE orders ADD COLUMN kind TEXT NOT NULL DEFAULT 'order'",
+        );
+      }
+      /* A REFERENCES clause is allowed in ALTER TABLE ADD COLUMN only when the
+         default is NULL, which it is - see the note on 0003. */
+      if (!hasColumn(db, "orders", "alteration_of_id")) {
+        db.exec(
+          "ALTER TABLE orders ADD COLUMN alteration_of_id INTEGER REFERENCES orders(id) ON DELETE SET NULL",
+        );
+      }
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS orders_kind_idx ON orders (kind)",
+      );
+    },
+  },
 ];

@@ -12,6 +12,7 @@ import {
   orderStatusEvents,
   orders,
   payments,
+  type OrderKind,
   type OrderStatus,
 } from "@/db/schema";
 
@@ -300,9 +301,12 @@ export function listOrders(options?: {
   clientId?: number;
   search?: string;
   limit?: number;
+  /** "order" for new work, "alteration" for repairs. Both when omitted. */
+  kind?: OrderKind;
 }) {
   const conditions = [];
   if (options?.status) conditions.push(eq(orders.status, options.status));
+  if (options?.kind) conditions.push(eq(orders.kind, options.kind));
   if (options?.clientId) conditions.push(eq(orders.clientId, options.clientId));
   if (options?.search) {
     const q = `%${options.search.toLowerCase()}%`;
@@ -318,13 +322,14 @@ export function listOrders(options?: {
       orderDate: orders.orderDate,
       promisedDate: orders.promisedDate,
       status: orders.status,
+      kind: orders.kind,
       fabricPaise: orders.fabricPaise,
       discountPaise: orders.discountPaise,
       clientId: clients.id,
       clientName: clients.name,
       clientPhone: clients.phone,
       itemsSubtotal: sql<number>`COALESCE((
-        SELECT SUM((oi.stitching_rate_paise + oi.fabric_rate_paise) * oi.quantity)
+        SELECT SUM(oi.stitching_rate_paise * oi.quantity)
         FROM order_items oi WHERE oi.order_id = orders.id
       ), 0)`,
       chargesTotal: sql<number>`COALESCE((
@@ -333,6 +338,13 @@ export function listOrders(options?: {
       paidTotal: sql<number>`COALESCE((
         SELECT SUM(p.amount_paise) FROM payments p WHERE p.order_id = orders.id
       ), 0)`,
+      /* What was asked for, in his own words. Empty for new work, where the
+         garment names say it; on an alteration it IS the job. */
+      workNotes: sql<string>`COALESCE((
+        SELECT GROUP_CONCAT(oi.item_notes, ' / ')
+          FROM order_items oi
+         WHERE oi.order_id = orders.id AND COALESCE(oi.item_notes, '') <> ''
+      ), '')`,
       garments: sql<string>`COALESCE((
         SELECT GROUP_CONCAT(label, ', ') FROM (
           SELECT CASE WHEN oi.quantity > 1

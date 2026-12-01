@@ -833,3 +833,130 @@ export async function deleteClient(
   revalidatePath("/clients");
   redirect("/clients");
 }
+
+/* ── alterations ──────────────────────────────────────────────────────────
+ *
+ * A client brings in a garment that no longer fits. There is nothing to
+ * measure - it is in his hand - nothing to cut, and the instruction is a
+ * sentence: "take in the waist one inch". So this takes a fraction of what a
+ * new order takes, and refuses to ask for the rest.
+ *
+ * It is still an order underneath (kind = 'alteration'), so it reaches the
+ * day book, the reports, the bill and the balance by the same road as
+ * everything else.
+ */
+export async function createAlteration(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  /* ── who ── */
+  let clientId = Number(formData.get("clientId")) || 0;
+  if (!clientId) {
+    const newName = String(formData.get("newClientName") ?? "").trim();
+    const newPhone = String(formData.get("newClientPhone") ?? "").trim();
+    if (!newName) return { error: "Type the client's name" };
+    if (!newPhone) return { error: `Add a phone number for ${newName}` };
+    const created = db
+      .insert(clients)
+      .values({ name: newName, phone: newPhone })
+      .returning({ id: clients.id })
+      .get();
+    clientId = created.id;
+  }
+
+  /* ── what, and what to do to it ──
+   *
+   * Rows arrive in parallel arrays, blanks and all, because the form shows a
+   * fixed handful of lines rather than making him press "add row". A line
+   * counts only if it says what to do: a garment picked and then left blank
+   * is somebody changing their mind, not an instruction. */
+  const garmentIds = formData.getAll("altGarmentTypeId").map((v) => Number(v));
+  const works = formData.getAll("altWork").map((v) => String(v).trim());
+  const prices = formData.getAll("altPrice").map((v) => String(v).trim());
+
+  const lines: { garmentTypeId: number | null; work: string; paise: number }[] = [];
+  for (let i = 0; i < works.length; i++) {
+    const work = works[i] ?? "";
+    if (work === "") continue;
+    const paise = parseRupeesToPaise(prices[i] ?? "");
+    if (paise === null && (prices[i] ?? "") !== "") {
+      return { error: `"${prices[i]}" is not an amount` };
+    }
+    const gid = garmentIds[i];
+    lines.push({
+      garmentTypeId: Number.isFinite(gid) && gid > 0 ? gid : null,
+      work,
+      paise: Math.max(0, paise ?? 0),
+    });
+  }
+
+  if (lines.length === 0) {
+    return { error: "Write what needs doing to at least one garment" };
+  }
+
+  const orderNo = String(formData.get("orderNo") ?? "").trim() || nextOrderNo();
+  if (orderNoTaken(orderNo)) {
+    return { error: `Number ${orderNo} is already used` };
+  }
+
+  const originalRaw = Number(formData.get("alterationOfId"));
+  const alterationOfId =
+    Number.isFinite(originalRaw) && originalRaw > 0 ? originalRaw : null;
+
+  const promisedDate = String(formData.get("promisedDate") ?? "").trim() || null;
+
+  const orderId = db.transaction((tx) => {
+    const order = tx
+      .insert(orders)
+      .values({
+        orderNo,
+        clientId,
+        orderDate: today(),
+        promisedDate,
+        kind: "alteration",
+        alterationOfId,
+        internalNotes: String(formData.get("internalNotes") ?? "").trim() || null,
+      })
+      .returning({ id: orders.id })
+      .get();
+
+    lines.forEach((line, index) => {
+      /* The garment LABEL is the snapshot, as everywhere else. "Trousers" on
+         a slip stays "Trousers" even if the type is renamed or retired. */
+      const type = line.garmentTypeId
+        ? tx
+            .select()
+            .from(garmentTypes)
+            .where(eq(garmentTypes.id, line.garmentTypeId))
+            .get()
+        : undefined;
+
+      tx.insert(orderItems)
+        .values({
+          orderId: order.id,
+          garmentTypeId: type?.id ?? null,
+          garmentLabel: type?.name ?? "Garment",
+          quantity: 1,
+          stitchingRatePaise: line.paise,
+          fabricRatePaise: 0,
+          /* His cloth, by definition - it is his garment. */
+          fabricSource: "client",
+          itemNotes: line.work,
+          sortOrder: index * 10,
+        })
+        .run();
+    });
+
+    tx.insert(orderStatusEvents)
+      .values({ orderId: order.id, toStatus: "placed" })
+      .run();
+
+    return order.id;
+  });
+
+  revalidatePath("/");
+  revalidatePath("/orders");
+  revalidatePath("/alterations");
+  revalidatePath(`/clients/${clientId}`);
+  redirect(`/orders/${orderId}`);
+}

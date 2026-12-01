@@ -31,12 +31,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-/* THREE PLACES, not six.
+/* FOUR PLACES, not six.
  *
  * Dashboard, Orders, Day book and Reports were four destinations each
  * answering one question, and he had to know which one held the answer. His
- * day has three things in it: what is happening now, the jobs, and the
- * people. Day book and Reports move behind Today, which is where you look
+ * day has four things in it: what is happening now, the jobs being made,
+ * the garments brought back to be put right, and the people. Alterations
+ * earn their own place rather than sitting inside Orders: they come in and
+ * go out within days, they are often free, and a shirt on the rail waiting
+ * to be collected is not the same kind of thing as a sherwani being made. Day book and Reports move behind Today, which is where you look
  * when you want to know about today anyway.
  *
  * "Shop setup" rather than "Settings", and last: rates, what we stitch, what
@@ -46,6 +49,7 @@ export const viewport: Viewport = {
 const NAV = [
   { href: "/", label: "Today" },
   { href: "/orders", label: "Orders" },
+  { href: "/alterations", label: "Alterations" },
   { href: "/clients", label: "Clients" },
 ];
 

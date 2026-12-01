@@ -62,6 +62,30 @@ themselves out.
 
 ---
 
+## When somebody brings a garment back
+
+**Alterations** in the top bar, then **Take in an alteration**. It asks four
+things and no more:
+
+1. **Whose is it** — same search as an order, and it can add somebody new.
+   If the shop made the garment, pick the old order from **Was this our
+   work?**, so next time you can see what you did and what you charged.
+2. **What needs doing** — one line per garment, in your words. "Take in
+   waist 1 inch". "Shorten sleeves".
+3. **How much** — beside each line. **Leave it blank if it is free**, which
+   it usually is when the garment is recent and ours. It still gets a slip.
+4. **When can he collect.**
+
+There is nothing to measure. The garment is on the counter.
+
+It gets a slip number from the same book as your orders, so 1101 is 1101
+whether it is a sherwani or a turn-up. The printed sheet says **Work slip**
+instead of Cutting copy, and the stages are only three: **Order Placed,
+Ready, Delivered** — nothing is cut or stitched or tried on.
+
+Alterations stay in their own list and out of Orders, so a repair collected
+in two days never looks like a suit running late.
+
 ## While the work is being made
 
 Press the stage it has reached — **Cutting, Stitching, Trial, Ready,

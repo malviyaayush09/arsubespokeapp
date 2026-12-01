@@ -50,6 +50,35 @@ export const STATUS_FLOW: OrderStatus[] = [
   "delivered",
 ];
 
+/* A NEW ORDER and an ALTERATION are both jobs for a client with a price and a
+ * day to collect, which is why they share one table, one day book and one set
+ * of bills. They differ in three ways that matter at the counter:
+ *
+ *   - an alteration needs no measurements. The garment is in his hand.
+ *   - it does not go through cutting, stitching and a trial. It is taken in,
+ *     done, and collected.
+ *   - the instruction is a sentence - "take in the waist one inch" - not a
+ *     set of numbers.
+ *
+ * Anything that is true of both stays shared. Giving alterations their own
+ * table would have meant a second day book, a second set of reports and a
+ * second way to take a payment, all to say the same things twice. */
+export const ORDER_KINDS = ["order", "alteration"] as const;
+export type OrderKind = (typeof ORDER_KINDS)[number];
+
+export const KIND_LABELS: Record<OrderKind, string> = {
+  order: "Order",
+  alteration: "Alteration",
+};
+
+/** An alteration is taken in, done, and collected. Nothing is cut. */
+export const ALTERATION_FLOW: OrderStatus[] = ["placed", "ready", "delivered"];
+
+/** The stages that apply to this kind of job. */
+export function flowFor(kind: OrderKind): OrderStatus[] {
+  return kind === "alteration" ? ALTERATION_FLOW : STATUS_FLOW;
+}
+
 export const STATUS_LABELS: Record<OrderStatus, string> = {
   placed: "Order Placed",
   cutting: "Cutting",
@@ -333,6 +362,16 @@ export const orders = sqliteTable(
     discountPaise: integer("discount_paise").notNull().default(0),
     /** Shop-only. Never rendered on the client copy. */
     internalNotes: text("internal_notes"),
+    /** New work, or a repair to something already made. See ORDER_KINDS. */
+    kind: text("kind", { enum: ORDER_KINDS }).notNull().default("order"),
+    /* The order this garment originally came from, when the shop made it.
+       Set null rather than cascade: deleting a three-year-old order should
+       not take this year's alteration with it, and the alteration still
+       stands on its own - it has its client, its work and its price. */
+    alterationOfId: integer("alteration_of_id").references(
+      (): AnySQLiteColumn => orders.id,
+      { onDelete: "set null" },
+    ),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .default(sql`(unixepoch() * 1000)`),
@@ -345,6 +384,7 @@ export const orders = sqliteTable(
     index("orders_client_idx").on(t.clientId),
     index("orders_status_idx").on(t.status),
     index("orders_promised_idx").on(t.promisedDate),
+    index("orders_kind_idx").on(t.kind),
   ],
 );
 

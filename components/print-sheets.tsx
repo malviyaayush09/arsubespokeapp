@@ -399,10 +399,19 @@ export function TailorSheet({
   shop: Shop;
 }) {
   const blocks = bodyBlocks(data.items);
+  /* An alteration prints the same sheet with three words changed. Nothing is
+     cut, the cloth is his, and the instruction is a sentence rather than a
+     list of pockets - so calling it a cutting copy would be wrong on the one
+     document the person doing the work actually holds. */
+  const repair = data.order.kind === "alteration";
 
   return (
     <section className="sheet bg-white p-0 text-black">
-      <HeadBand data={data} shop={shop} copyLabel="Cutting copy" />
+      <HeadBand
+        data={data}
+        shop={shop}
+        copyLabel={repair ? "Work slip" : "Cutting copy"}
+      />
 
       {blocks.map((block) => (
         <BodyMeasurements key={block.key} block={block} big />
@@ -419,7 +428,7 @@ export function TailorSheet({
               <th className="w-10 py-1 pr-4 text-right font-semibold">Qty</th>
               <th className="w-24 py-1 pr-3 text-left font-semibold">Fabric</th>
               <th className="py-1 text-left font-semibold">
-                Pockets, cuffs and the rest
+                {repair ? "What needs doing" : "Pockets, cuffs and the rest"}
               </th>
             </tr>
           </thead>
@@ -435,9 +444,9 @@ export function TailorSheet({
                   <td className="py-1 font-semibold">{item.garmentLabel}</td>
                   <td className="py-1 pr-4 text-right tabular-nums">{item.quantity}</td>
                   <td className="py-1 pr-3 text-[8.5pt]">
-                    {/* Nothing is cut from cloth for a tie, so neither "shop"
-                        nor "client's own" is true of one. */}
-                    {item.category === "accessory"
+                    {/* Nothing is cut from cloth for a tie, and an alteration
+                        is always the client's own garment. */}
+                    {item.category === "accessory" || repair
                       ? "—"
                       : item.fabricSource === "shop"
                         ? "shop"

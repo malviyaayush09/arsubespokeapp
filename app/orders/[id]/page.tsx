@@ -73,6 +73,12 @@ export default async function OrderPage({
         <div>
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="font-serif text-2xl">{order.orderNo}</h1>
+            {/* An alteration says so at the top. The two look alike on this
+                screen otherwise, and charging for a repair as though it were
+                new work is an expensive way to find that out. */}
+            {order.kind === "alteration" ? (
+              <span className="chip bg-gold-soft text-gold">Alteration</span>
+            ) : null}
             <StatusChip status={order.status} />
           </div>
           <p className="mt-1 text-sm text-muted">
@@ -98,7 +104,11 @@ export default async function OrderPage({
         </div>
       </div>
 
-      <OrderStatusBar orderId={order.id} status={order.status} />
+      <OrderStatusBar
+        orderId={order.id}
+        status={order.status}
+        kind={order.kind}
+      />
 
       {/* ONE WhatsApp button, and it knows where the garment is: at Ready the
           sensible message is "ready for collection", during stitching it is

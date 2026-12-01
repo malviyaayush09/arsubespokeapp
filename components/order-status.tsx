@@ -1,16 +1,26 @@
 "use client";
 
 import { useActionState } from "react";
-import { STATUS_FLOW, STATUS_LABELS, type OrderStatus } from "@/db/schema";
+import {
+  STATUS_LABELS,
+  flowFor,
+  type OrderKind,
+  type OrderStatus,
+} from "@/db/schema";
 import { setOrderStatus, type ActionState } from "@/app/actions/orders";
 import { FormError } from "@/components/ui";
 
 export function OrderStatusBar({
   orderId,
   status,
+  kind = "order",
 }: {
   orderId: number;
   status: OrderStatus;
+  /* An alteration goes placed -> ready -> collected. Cutting, Stitching and
+     Trial are stages of making something, and showing them on a repair asks
+     him to ignore three buttons every time. */
+  kind?: OrderKind;
 }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(
     setOrderStatus,
@@ -18,7 +28,8 @@ export function OrderStatusBar({
   );
 
   const cancelled = status === "cancelled";
-  const currentIndex = STATUS_FLOW.indexOf(status);
+  const flow = flowFor(kind);
+  const currentIndex = flow.indexOf(status);
 
   return (
     <div className="card p-4">
@@ -36,7 +47,7 @@ export function OrderStatusBar({
       <form action={formAction} className="flex flex-wrap gap-2">
         <input type="hidden" name="orderId" value={orderId} />
 
-        {STATUS_FLOW.map((step, index) => {
+        {flow.map((step, index) => {
           const isCurrent = step === status;
           /* Done steps stay filled so the bar reads as a progress line, not a
              row of buttons — Arsu should see where the garment is at a glance
