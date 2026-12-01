@@ -355,6 +355,37 @@ block on it. That is the courtesy; the marker file is the guarantee.
 The watchdog uses it too: if a restart does not bring the app back, it repairs
 before giving up and asking for a person.
 
+## Renumbering the orders already entered
+
+The app only ever numbers NEW orders, on purpose: a bill in a client's hand
+cannot be renumbered, and paper that disagrees with the app is worse than an
+odd-looking number. This is the one-off for the other case — a shop that has
+been trying the app out, whose order numbers nobody is holding.
+
+```powershell
+cd C:\ArsuAtelierpp
+npm run db:renumber              # shows the old -> new list. Changes nothing.
+npm run db:renumber -- --yes     # does it
+```
+
+Oldest first by order date, from **First order number** in Shop setup, with
+alterations counted in the same sequence — one book, as in the shop.
+
+It backs up to `before-renumber-*.db` first and refuses to go on if that
+backup fails its integrity check. The whole thing is one transaction, and
+afterwards it re-counts, proves every number is still unique, and runs both
+database checks.
+
+It renumbers in **two passes**, parking every order on a temporary value
+before assigning the final ones. `order_no` is unique, so moving 1000 to 1101
+while another order already holds 1101 fails halfway through — and which
+orders had already moved would depend on the order of the loop. Tested
+against exactly that case.
+
+Running it twice is safe: the second run reports nothing to change.
+
+**If a client is holding a printed bill, write the new number on it.**
+
 ## Clearing the practice records
 
 The day the shop starts using it for real, whatever was entered while trying

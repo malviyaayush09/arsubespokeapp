@@ -11,7 +11,8 @@
     "db:seed": "tsx db/seed.ts",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "db:clear": "tsx scripts/clear-records.ts"
+    "db:clear": "tsx scripts/clear-records.ts",
+    "db:renumber": "tsx scripts/renumber-orders.ts"
   },
   "dependencies": {
     "next": "16.3.4",
