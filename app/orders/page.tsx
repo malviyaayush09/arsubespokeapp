@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ORDER_STATUSES, STATUS_LABELS, type OrderStatus } from "@/db/schema";
 import { listOrders } from "@/lib/orders";
+import { DeleteOrderButton } from "@/components/danger-buttons";
 import { formatDate } from "@/lib/format";
 import { DueChip, EmptyState, Money, PageHeader, StatusChip } from "@/components/ui";
 import { requireUnlocked } from "@/lib/security";
@@ -153,12 +154,24 @@ export default async function OrdersPage({
                     />
                   </td>
                   <td className="td whitespace-nowrap text-right">
-                    <Link
-                      href={`/orders/${row.id}/print/all`}
-                      className="text-xs text-gold hover:underline"
-                    >
-                      Print
-                    </Link>
+                    <span className="inline-flex items-center gap-3">
+                      <Link
+                        href={`/orders/${row.id}/print/all`}
+                        className="text-xs text-gold hover:underline"
+                      >
+                        Print
+                      </Link>
+                      {/* Quiet, and deliberately not beside Print by accident:
+                          it asks first, and says what goes. */}
+                      <DeleteOrderButton
+                        orderId={row.id}
+                        orderNo={row.orderNo}
+                        garments={row.itemCount}
+                        paidPaise={row.paidTotal}
+                        label="Delete"
+                        className="text-xs text-danger hover:underline"
+                      />
+                    </span>
                   </td>
                 </tr>
               ))}

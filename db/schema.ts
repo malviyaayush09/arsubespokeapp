@@ -139,6 +139,10 @@ export const clients = sqliteTable(
   "clients",
   {
     id: integer("id").primaryKey({ autoIncrement: true }),
+    /* Mr, Mrs, Ms - kept OUT of the name so the name stays sortable and
+       searchable. His own sheet reads "Mr Pratheek B", and a title typed into
+       the name field would put every client in the shop under M. */
+    title: text("title"),
     name: text("name").notNull(),
     /* Deliberately not unique: families share a number, and a duplicate is
        better than a blocked save with a client standing at the counter. The

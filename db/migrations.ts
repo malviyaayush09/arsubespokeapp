@@ -338,4 +338,17 @@ export const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    id: "0010_client_title",
+    description: "Mr / Mrs / Ms, kept beside the name rather than inside it",
+    run: (db) => {
+      /* His sheet reads "Mr Pratheek B". Typing the title into the name field
+       * would work until the day he looks for somebody: every client filed
+       * under M, and a search for "Pratheek" finding nothing useful. So it is
+       * its own column, blank for everybody who has one already. */
+      if (!hasColumn(db, "clients", "title")) {
+        db.exec("ALTER TABLE clients ADD COLUMN title TEXT");
+      }
+    },
+  },
 ];

@@ -15,12 +15,19 @@ export function DeleteOrderButton({
   orderNo,
   garments,
   paidPaise,
+  /* A quiet text link in a list row, a red button at the foot of the order.
+     Same action, same confirmation - the list is just not the place for
+     something that looks like it wants pressing. */
+  label = "Delete this order",
+  className = "btn-danger btn-sm",
 }: {
   orderId: number;
   orderNo: string;
   garments: number;
   /** Shown in the confirmation: money taken is the part worth hesitating over. */
   paidPaise: number;
+  label?: string;
+  className?: string;
 }) {
   const [state, formAction] = useActionState<ActionState, FormData>(
     deleteOrder,
@@ -41,11 +48,11 @@ export function DeleteOrderButton({
       <form action={formAction}>
         <input type="hidden" name="orderId" value={orderId} />
         <SubmitButton
-          className="btn-danger btn-sm"
+          className={className}
           pendingLabel="Deleting…"
           confirm={`Delete order ${orderNo}? This removes ${parts.join(", ")}. It cannot be undone except from a backup.`}
         >
-          Delete this order
+          {label}
         </SubmitButton>
       </form>
     </div>

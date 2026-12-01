@@ -140,7 +140,11 @@ export async function createOrder(
 
     const created = db
       .insert(clients)
-      .values({ name: newName, phone: newPhone })
+      .values({
+        title: String(formData.get("newClientTitle") ?? "").trim() || null,
+        name: newName,
+        phone: newPhone,
+      })
       .returning({ id: clients.id })
       .get();
     clientId = created.id;
@@ -858,7 +862,11 @@ export async function createAlteration(
     if (!newPhone) return { error: `Add a phone number for ${newName}` };
     const created = db
       .insert(clients)
-      .values({ name: newName, phone: newPhone })
+      .values({
+        title: String(formData.get("newClientTitle") ?? "").trim() || null,
+        name: newName,
+        phone: newPhone,
+      })
       .returning({ id: clients.id })
       .get();
     clientId = created.id;

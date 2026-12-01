@@ -10,6 +10,7 @@ import { clients } from "@/db/schema";
 export type ActionState = { error?: string };
 
 const ClientInput = z.object({
+  title: z.string().trim().max(10).optional().default(""),
   name: z.string().trim().min(1, "Name is required"),
   phone: z.string().trim().min(1, "Phone is required"),
   altPhone: z.string().trim().optional(),
@@ -21,6 +22,7 @@ const ClientInput = z.object({
 
 function read(formData: FormData) {
   return ClientInput.safeParse({
+    title: formData.get("title") ?? "",
     name: formData.get("name") ?? "",
     phone: formData.get("phone") ?? "",
     altPhone: formData.get("altPhone") ?? "",
@@ -45,6 +47,7 @@ export async function createClient(
   const row = db
     .insert(clients)
     .values({
+      title: parsed.data.title || null,
       name: parsed.data.name,
       phone: parsed.data.phone,
       altPhone: blankToNull(parsed.data.altPhone),
@@ -74,6 +77,7 @@ export async function updateClient(
 
   db.update(clients)
     .set({
+      title: parsed.data.title || null,
       name: parsed.data.name,
       phone: parsed.data.phone,
       altPhone: blankToNull(parsed.data.altPhone),

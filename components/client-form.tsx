@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import Link from "next/link";
 import type { Client } from "@/db/schema";
 import { createClient, updateClient, type ActionState } from "@/app/actions/clients";
+import { CLIENT_TITLES } from "@/lib/format";
 import { Field, SubmitButton, TextArea } from "@/components/forms";
 import { FormError } from "@/components/ui";
 
@@ -18,14 +19,26 @@ export function ClientForm({ client }: { client?: Client }) {
       <FormError message={state.error} />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label="Name"
-          name="name"
-          required
-          autoFocus={!client}
-          defaultValue={client?.name}
-          placeholder="Full name"
-        />
+        <div className="grid grid-cols-[5.5rem_1fr] gap-2">
+          <label className="block">
+            <span className="label">Title</span>
+            <select className="field" name="title" defaultValue={client?.title ?? ""}>
+              {CLIENT_TITLES.map((t) => (
+                <option key={t} value={t}>
+                  {t === "" ? "—" : t}
+                </option>
+              ))}
+            </select>
+          </label>
+          <Field
+            label="Name"
+            name="name"
+            required
+            autoFocus={!client}
+            defaultValue={client?.name}
+            placeholder="Full name"
+          />
+        </div>
         <Field
           label="Phone"
           name="phone"

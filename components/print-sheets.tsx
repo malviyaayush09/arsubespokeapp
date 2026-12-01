@@ -1,6 +1,6 @@
 import type { OrderFull } from "@/lib/orders";
 import type { Shop } from "@/lib/settings";
-import { formatDate } from "@/lib/format";
+import { clientName, formatDate } from "@/lib/format";
 import { formatPaisePlain } from "@/lib/money";
 import { PAYMENT_METHOD_LABELS, STATUS_LABELS } from "@/db/schema";
 
@@ -111,7 +111,7 @@ function OrderMeta({
   return (
     <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-1 text-[10pt]">
       <Line label="Order no." value={order.orderNo} strong />
-      <Line label="Client" value={client.name} strong />
+      <Line label="Client" value={clientName(client)} strong />
       <Line label="Order date" value={formatDate(order.orderDate)} />
       {showPhone ? <Line label="Phone" value={client.phone} /> : null}
       {showPhone && client.gstNo ? (
@@ -297,7 +297,7 @@ function HeadBand({
       <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-0.5 text-[9.5pt]">
         <span>
           <span className="text-[8pt] text-neutral-600">Client </span>
-          <span className="font-semibold">{client.name}</span>
+          <span className="font-semibold">{clientName(client)}</span>
         </span>
         {showPhone ? (
           <span className="tabular-nums">
@@ -515,7 +515,7 @@ function HisFormHead({ data, shop }: { data: OrderFull; shop: Shop }) {
         <tbody>
           <FormRow label="Order no" value={order.orderNo} />
           <FormRow label="Order Date" value={formatDate(order.orderDate)} />
-          <FormRow label="Client name" value={client.name} />
+          <FormRow label="Client name" value={clientName(client)} />
           <FormRow label="Contact" value={client.phone} />
           <FormRow label="GST No" value={client.gstNo ?? ""} />
         </tbody>

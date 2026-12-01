@@ -2,6 +2,7 @@
 
 import { useActionState, useMemo, useState } from "react";
 import { createOrder, type ActionState } from "@/app/actions/orders";
+import { CLIENT_TITLES } from "@/lib/format";
 import { SubmitButton } from "@/components/forms";
 import { FormError } from "@/components/ui";
 
@@ -210,7 +211,17 @@ export function NewOrderForm({
                 <p className="text-sm">
                   Nobody by that name or number. Add them:
                 </p>
-                <div className="mt-2 grid gap-3 sm:grid-cols-2">
+                <div className="mt-2 grid gap-3 sm:grid-cols-3">
+                  <label className="block">
+                    <span className="label">Title</span>
+                    <select className="field" name="newClientTitle" defaultValue="">
+                      {CLIENT_TITLES.map((t) => (
+                        <option key={t} value={t}>
+                          {t === "" ? "—" : t}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
                   <label className="block">
                     <span className="label">Name</span>
                     <input

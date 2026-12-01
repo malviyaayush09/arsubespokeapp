@@ -6,7 +6,7 @@ import { clients } from "@/db/schema";
 import { listOrders } from "@/lib/orders";
 import { listSetsForClient } from "@/lib/measurements";
 import { formatPaise } from "@/lib/money";
-import { formatDate } from "@/lib/format";
+import { clientName, formatDate } from "@/lib/format";
 import { DueChip, Money, PageHeader, StatusChip } from "@/components/ui";
 import { requireUnlocked } from "@/lib/security";
 import { RepeatOrderButton } from "@/components/repeat-order";
@@ -43,7 +43,7 @@ export default async function ClientPage({
   return (
     <>
       <PageHeader
-        title={client.name}
+        title={clientName(client)}
         subtitle={
           <span className="tabular-nums">
             {client.phone}
@@ -250,7 +250,7 @@ export default async function ClientPage({
             </h2>
             <DeleteClientButton
               clientId={client.id}
-              name={client.name}
+              name={clientName(client)}
               orderCount={orders.length}
             />
           </section>

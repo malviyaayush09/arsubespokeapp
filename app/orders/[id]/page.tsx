@@ -5,7 +5,7 @@ import { getOrderFull, listGarmentTypes } from "@/lib/orders";
 import { listTailors } from "@/lib/reports";
 import { getShop } from "@/lib/settings";
 import { formatPaise } from "@/lib/money";
-import { formatDate, formatDateTime, describeDue } from "@/lib/format";
+import { clientName, formatDate, formatDateTime, describeDue } from "@/lib/format";
 import { Money, StatusChip } from "@/components/ui";
 import { WaButton } from "@/components/wa-button";
 import { RepeatOrderButton } from "@/components/repeat-order";
@@ -87,7 +87,7 @@ export default async function OrderPage({
           </div>
           <p className="mt-1 text-sm text-muted">
             <Link href={`/clients/${client.id}`} className="text-gold hover:underline">
-              {client.name}
+              {clientName(client)}
             </Link>
             {" · "}
             <span className="tabular-nums">{client.phone}</span>

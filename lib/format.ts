@@ -48,3 +48,17 @@ export function describeDue(iso: string | null | undefined): string {
   if (days < 0) return `Overdue by ${Math.abs(days)} days`;
   return `Due in ${days} days`;
 }
+
+/** Titles offered when adding somebody. Blank stays an option - most are. */
+export const CLIENT_TITLES = ["", "Mr", "Mrs", "Ms"] as const;
+
+/**
+ * The name as it is spoken and as it is printed: "Mr Pratheek B".
+ *
+ * Kept in one place so a bill, a screen and a WhatsApp message cannot drift
+ * apart on whether the title is shown.
+ */
+export function clientName(client: { title?: string | null; name: string }) {
+  const title = (client.title ?? "").trim();
+  return title === "" ? client.name : `${title} ${client.name}`;
+}

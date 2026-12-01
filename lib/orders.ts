@@ -335,7 +335,13 @@ export function listOrders(options?: {
       fabricPaise: orders.fabricPaise,
       discountPaise: orders.discountPaise,
       clientId: clients.id,
-      clientName: clients.name,
+      /* "Mr Pratheek B". Composed here so every list - orders, alterations,
+         the day book, uncollected - reads the same without each one
+         remembering to do it. */
+      clientName: sql<string>`CASE
+        WHEN COALESCE(${clients.title}, '') = '' THEN ${clients.name}
+        ELSE ${clients.title} || ' ' || ${clients.name}
+      END`,
       clientPhone: clients.phone,
       itemsSubtotal: sql<number>`COALESCE((
         SELECT SUM(oi.stitching_rate_paise * oi.quantity)
@@ -349,6 +355,10 @@ export function listOrders(options?: {
       ), 0)`,
       /* What was asked for, in his own words. Empty for new work, where the
          garment names say it; on an alteration it IS the job. */
+      /* How many garments, for a delete confirmation that can say what goes. */
+      itemCount: sql<number>`COALESCE((
+        SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = orders.id
+      ), 0)`,
       workNotes: sql<string>`COALESCE((
         SELECT GROUP_CONCAT(oi.garment_label || ': ' || oi.item_notes, ' / ')
           FROM order_items oi
