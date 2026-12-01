@@ -132,21 +132,64 @@ async function main() {
     console.log(`Backups:       ${dir}\n`);
     console.log("Orders in a backup but NOT in the live database:\n");
 
-    const seen = new Set<string>();
-    let found = 0;
+    /* COMPARED ON WHO AND WHEN, NEVER ON THE ORDER NUMBER.
+     *
+     * The first version of this compared numbers. Run on a shop that had just
+     * been renumbered, it listed twenty-six "missing" orders of which three
+     * were actually gone: every pre-renumber number looks missing, because
+     * the order now carries a different one. Restoring from that list would
+     * have put a second copy of a living order into the database.
+     *
+     * Phone, date and garment count identify an order across a renumber.
+     * They are counted rather than set-matched, so a client who ordered twice
+     * on one day is not reported as having lost one. */
+    const fingerprint = (o: OrderRow) =>
+      `${o.client_phone}|${o.order_date}|${o.items}`;
+
+    const remaining = new Map<string, number>();
+    for (const o of live
+      .prepare(
+        `SELECT o.order_date, c.phone AS client_phone,
+                (SELECT COUNT(*) FROM order_items i WHERE i.order_id = o.id) AS items
+           FROM orders o JOIN clients c ON c.id = o.client_id`,
+      )
+      .all() as OrderRow[]) {
+      const key = fingerprint(o);
+      remaining.set(key, (remaining.get(key) ?? 0) + 1);
+    }
+
+    const counted = new Set<string>();
+    const missing: { o: OrderRow; file: string }[] = [];
     for (const file of files) {
       for (const o of ordersIn(file)) {
-        if (liveNumbers.has(o.order_no) || seen.has(o.order_no)) continue;
-        seen.add(o.order_no);
-        found += 1;
+        const key = fingerprint(o);
+        if (counted.has(key)) continue;
+        counted.add(key);
+        const have = remaining.get(key) ?? 0;
+        if (have > 0) {
+          remaining.set(key, have - 1);
+          continue;
+        }
+        missing.push({ o, file });
+      }
+    }
+
+    if (missing.length === 0) {
+      console.log("  (none - nothing has been lost)");
+    } else {
+      for (const { o, file } of missing) {
         console.log(
           `  ${String(o.order_no).padEnd(12)} ${String(o.order_date).padEnd(12)}` +
             ` ${String(o.client_name).padEnd(22)} ${o.items} garment(s)` +
             `   [${path.basename(file)}]`,
         );
       }
+      console.log(
+        `\n  The number shown is the one it had in that backup. If the shop` +
+          `\n  has been renumbered since, that number may belong to something` +
+          `\n  else now - the restore checks and refuses rather than clash.`,
+      );
     }
-    if (found === 0) console.log("  (none - nothing is missing)");
     console.log(
       `\nTo put one back:  npm run db:restore-order -- --order <number>\n`,
     );
