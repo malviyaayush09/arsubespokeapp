@@ -358,7 +358,7 @@ before giving up and asking for a person.
 ## Putting back an order deleted by mistake
 
 ```powershell
-cd C:\ArsuAtelierpp
+cd C:\ArsuAtelier\app
 npm run db:restore-order                              # lists what is missing
 npm run db:restore-order -- --order 1104              # shows what it would do
 npm run db:restore-order -- --order 1104 --yes        # does it
