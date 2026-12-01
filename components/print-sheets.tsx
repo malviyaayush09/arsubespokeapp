@@ -513,11 +513,26 @@ function HisFormHead({ data, shop }: { data: OrderFull; shop: Shop }) {
     <header className="mb-2 flex items-start justify-between gap-3">
       <table className="w-[62mm] border-collapse">
         <tbody>
+          {/* THE ORDER, all of it, on the left. No Contact and no GST No:
+              this sheet goes to the bench and is handled by whoever is
+              cutting, and a phone number and a tax number are billing
+              details. The name stays, because the work still has to be
+              attributable to somebody.
+
+              The two dates sit here rather than opposite, because they are
+              facts about this order - when it is tried and when it is wanted
+              - and the right-hand block is the studio's own details. */}
           <FormRow label="Order no" value={order.orderNo} />
           <FormRow label="Order Date" value={formatDate(order.orderDate)} />
           <FormRow label="Client name" value={clientName(client)} />
-          <FormRow label="Contact" value={client.phone} />
-          <FormRow label="GST No" value={client.gstNo ?? ""} />
+          <FormRow
+            label="Trial Date"
+            value={order.trialDate ? formatDate(order.trialDate) : ""}
+          />
+          <FormRow
+            label="Delivery date"
+            value={order.promisedDate ? formatDate(order.promisedDate) : ""}
+          />
         </tbody>
       </table>
 
@@ -543,19 +558,12 @@ function HisFormHead({ data, shop }: { data: OrderFull; shop: Shop }) {
 
       <table className="w-[62mm] border-collapse">
         <tbody>
+          {/* The studio. */}
           {shop.email ? <FormRow label="Gmail" value={shop.email} /> : null}
           {shop.storePhone ? (
             <FormRow label="Store Number" value={shop.storePhone} />
           ) : null}
           {shop.phone ? <FormRow label="Mobile" value={shop.phone} /> : null}
-          <FormRow
-            label="Trial Date"
-            value={order.trialDate ? formatDate(order.trialDate) : ""}
-          />
-          <FormRow
-            label="Delivery date"
-            value={order.promisedDate ? formatDate(order.promisedDate) : ""}
-          />
         </tbody>
       </table>
     </header>
