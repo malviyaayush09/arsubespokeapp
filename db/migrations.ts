@@ -252,4 +252,62 @@ export const MIGRATIONS: Migration[] = [
       );
     },
   },
+  {
+    id: "0008_one_back_pocket",
+    description: "Drop the duplicate Hip pockets field, which is the back pocket",
+    run: (db) => {
+      /* On a trouser the hip pocket IS the back pocket. Seeding both asked
+       * the same question twice on the same card, and the person cutting had
+       * to decide which one was meant.
+       *
+       * Anything already answered moves across first, and ONLY into a blank -
+       * where both were filled in, the one he wrote under "Back pockets"
+       * wins, because that is the wording on his own sheet. Then the field
+       * goes, and only if nothing is left pointing at it: a migration that
+       * silently discards an answer somebody typed is not a tidy-up. */
+      const dupes = db
+        .prepare(
+          `SELECT f.id FROM measurement_fields f
+             JOIN garment_types g ON g.id = f.garment_type_id
+            WHERE f.code = 'lo_hip_pockets'`,
+        )
+        .all() as { id: number }[];
+
+      for (const { id } of dupes) {
+        const keeper = db
+          .prepare(
+            `SELECT k.id FROM measurement_fields k
+               JOIN measurement_fields d ON d.garment_type_id = k.garment_type_id
+              WHERE k.code = 'lo_back_pockets' AND d.id = ?`,
+          )
+          .get(id) as { id: number } | undefined;
+
+        if (keeper) {
+          db.prepare(
+            `UPDATE measurement_values SET field_id = ?
+              WHERE field_id = ?
+                AND NOT EXISTS (
+                  SELECT 1 FROM measurement_values v2
+                   WHERE v2.set_id = measurement_values.set_id
+                     AND v2.field_id = ?
+                     AND COALESCE(v2.value_text, '') <> ''
+                )`,
+          ).run(keeper.id, id, keeper.id);
+        }
+
+        /* Snapshots on past orders keep their own frozen label and value
+           whatever happens here - field_id is ON DELETE SET NULL - so an
+           order already written still prints exactly what was cut. */
+        const left = (
+          db
+            .prepare("SELECT COUNT(*) c FROM measurement_values WHERE field_id = ?")
+            .get(id) as { c: number }
+        ).c;
+
+        if (left === 0) {
+          db.prepare("DELETE FROM measurement_fields WHERE id = ?").run(id);
+        }
+      }
+    },
+  },
 ];

@@ -389,6 +389,99 @@ function BodyMeasurements({ block, big }: { block: BodyBlock; big?: boolean }) {
   );
 }
 
+/**
+ * His own sheet, turned on its side.
+ *
+ * The printed form he has always used runs the garments ACROSS the top -
+ * Shirt, Kurta, Coat, W-Coat, Bandi, Bandhgala, Sherwani, Indowestern - and
+ * the measurements DOWN the side: Length, Chest, Stomach, Hip, Shoulder, Slv
+ * Length, Collar, Arm Loosing, Cross Back. He asked for it the other way
+ * round, and he is right: there are nine or ten measurements and usually one
+ * or two garments, so measurements make better columns than rows, and a
+ * garment reads along a single line - which is how it is cut.
+ *
+ * One table per half of the body, exactly as the paper has two blocks.
+ *
+ * Every garment gets its own row even when the numbers are shared, because
+ * the row is what the bench follows. Where two garments genuinely disagree -
+ * a trouser taken in after a fitting - the rows show it instead of hiding it
+ * behind one shared line.
+ */
+function MeasurementMatrix({
+  owner,
+  items,
+}: {
+  owner: string;
+  items: OrderFull["items"];
+}) {
+  /* Columns in the order they are asked at the table, which is the field
+     sort order, taken from whichever garment carries the most of them so a
+     partly-filled one cannot shorten the table. */
+  const rowsFor = (item: OrderFull["items"][number]) =>
+    item.measurements.filter(
+      (m) => m.groupName !== "Style" && (m.ownerName ?? "") === owner,
+    );
+
+  const relevant = items.filter((item) => rowsFor(item).length > 0);
+  if (relevant.length === 0) return null;
+
+  /* Keyed on the LABEL, not the field id: a field deleted since this order
+     was written leaves field_id null on the snapshot, and the label is the
+     frozen copy that prints anyway. */
+  const columns: string[] = [];
+  for (const item of relevant) {
+    for (const m of rowsFor(item)) {
+      if (!columns.includes(m.fieldLabel)) columns.push(m.fieldLabel);
+    }
+  }
+
+  return (
+    <div className="keep-together mt-3">
+      <table className="w-full border-collapse text-[8.5pt]">
+        <thead>
+          <tr>
+            <th className="border border-black px-1 py-1 text-left font-semibold tracking-wide uppercase">
+              {owner}
+            </th>
+            {columns.map((label) => (
+              <th
+                key={label}
+                className="border border-black px-1 py-1 text-center font-semibold"
+              >
+                {label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {relevant.map((item) => {
+            const byLabel = new Map(rowsFor(item).map((m) => [m.fieldLabel, m]));
+            return (
+              <tr key={item.id}>
+                <td className="border border-black px-1 py-1 font-semibold">
+                  {item.garmentLabel}
+                  {item.quantity > 1 ? ` x${item.quantity}` : ""}
+                </td>
+                {columns.map((label) => {
+                  const value = byLabel.get(label)?.valueText.trim() ?? "";
+                  return (
+                    <td
+                      key={label}
+                      className="border border-black px-1 py-1 text-center text-[11pt] font-semibold tabular-nums"
+                    >
+                      {value}
+                    </td>
+                  );
+                })}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /* ── tailor ───────────────────────────────────────────────────────────── */
 
 export function TailorSheet({
@@ -398,7 +491,17 @@ export function TailorSheet({
   data: OrderFull;
   shop: Shop;
 }) {
-  const blocks = bodyBlocks(data.items);
+  /* The halves of the body in the order they are measured, taken from the
+     garments on this order rather than from a fixed list, so a trousers-only
+     order prints one table and not an empty Upper body. */
+  const owners: string[] = [];
+  for (const item of data.items) {
+    for (const m of item.measurements) {
+      if (m.groupName === "Style") continue;
+      const owner = m.ownerName ?? item.garmentLabel;
+      if (!owners.includes(owner)) owners.push(owner);
+    }
+  }
   /* An alteration prints the same sheet with three words changed. Nothing is
      cut, the cloth is his, and the instruction is a sentence rather than a
      list of pockets - so calling it a cutting copy would be wrong on the one
@@ -413,8 +516,8 @@ export function TailorSheet({
         copyLabel={repair ? "Work slip" : "Cutting copy"}
       />
 
-      {blocks.map((block) => (
-        <BodyMeasurements key={block.key} block={block} big />
+      {owners.map((owner) => (
+        <MeasurementMatrix key={owner} owner={owner} items={data.items} />
       ))}
 
       {/* What is particular to each garment. One row each, so the twelfth
@@ -479,6 +582,7 @@ export function TailorSheet({
       </div>
 
       <SignOff note="No pricing on this copy." />
+      <Terms shop={shop} />
     </section>
   );
 }

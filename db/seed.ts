@@ -132,7 +132,8 @@ const GROUPS: GroupSeed[] = [
       { label: "Calf", code: "lo_calf" },
       notes("lo_fit_notes"),
       style("Pleats", "lo_pleats", ["Flat", "1", "2"]),
-      style("Hip pockets", "lo_hip_pockets", ["None", "1", "2"]),
+      /* "Hip pockets" used to sit here too. On a trouser that is the same
+         pocket as the back pocket, asked twice - see migration 0008. */
       style("Back pockets", "lo_back_pockets", ["None", "1", "2"]),
       style("Watch pocket", "lo_watch_pocket", ["No", "Yes"]),
       style("Bottom", "lo_bottom_style"),
