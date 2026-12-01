@@ -363,7 +363,7 @@ odd-looking number. This is the one-off for the other case — a shop that has
 been trying the app out, whose order numbers nobody is holding.
 
 ```powershell
-cd C:\ArsuAtelierpp
+cd C:\ArsuAtelier\app
 npm run db:renumber              # shows the old -> new list. Changes nothing.
 npm run db:renumber -- --yes     # does it
 ```
