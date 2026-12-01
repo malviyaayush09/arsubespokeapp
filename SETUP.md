@@ -362,7 +362,12 @@ cd C:\ArsuAtelier\app
 npm run db:restore-order                              # lists what is missing
 npm run db:restore-order -- --order 1104              # shows what it would do
 npm run db:restore-order -- --order 1104 --yes        # does it
+npm run db:restore-order -- --order 1104 --as 1130 --yes   # under a free number
 ```
+
+**After a renumber, use `--as`.** An order deleted before a renumber leaves no
+gap: the renumber closes it, and the old number now belongs to a living order.
+The restore refuses rather than clash, and tells you the next free number.
 
 Do NOT restore the whole backup for this. It would put the order back and
 throw away everything entered since, which is a worse mistake than the one

@@ -22,7 +22,7 @@ import path from "node:path";
 import Database from "better-sqlite3";
 import { resolveDbPath } from "./db-path";
 
-type Args = { order?: string; from?: string; yes: boolean };
+type Args = { order?: string; from?: string; as?: string; yes: boolean };
 
 function parseArgs(argv: string[]): Args {
   const out: Args = { yes: false };
@@ -30,6 +30,7 @@ function parseArgs(argv: string[]): Args {
     if (argv[i] === "--yes") out.yes = true;
     else if (argv[i] === "--order") out.order = argv[++i];
     else if (argv[i] === "--from") out.from = argv[++i];
+    else if (argv[i] === "--as") out.as = argv[++i];
   }
   return out;
 }
@@ -105,6 +106,20 @@ function insert(
      VALUES (${cols.map(() => "?").join(", ")})`,
   );
   return Number(stmt.run(...cols.map((c) => values[c])).lastInsertRowid);
+}
+
+/** One past the highest plain number in use, for suggesting a free one. */
+function nextFreeNumber(db: Database.Database): number {
+  const rows = db.prepare("SELECT order_no FROM orders").all() as {
+    order_no: string;
+  }[];
+  let highest = 0;
+  for (const r of rows) {
+    if (!/^\d+$/.test(r.order_no.trim())) continue;
+    const n = Number(r.order_no.trim());
+    if (n > highest) highest = n;
+  }
+  return highest + 1;
 }
 
 async function main() {
@@ -198,11 +213,24 @@ async function main() {
   }
 
   /* ── find it ─────────────────────────────────────────────────────────── */
-  if (liveNumbers.has(args.order)) {
+  /* An order deleted BEFORE a renumber leaves no gap - the renumber closes
+     it, and its old number now belongs to a living order. Refusing is right,
+     but refusing without saying what to do instead leaves somebody stuck
+     holding a backup they cannot use. */
+  if (liveNumbers.has(args.order) && !args.as) {
     console.error(
-      `\nOrder ${args.order} already exists in the live database. ` +
-        `Nothing to restore.\n`,
+      `\nOrder ${args.order} already exists in the live database.` +
+        `\n\nIf the shop was renumbered after this order was deleted, that` +
+        `\nnumber now belongs to something else. Put it back under a free` +
+        `\nnumber instead:` +
+        `\n\n  npm run db:restore-order -- --order ${args.order} --as ${nextFreeNumber(live)}` +
+        `\n`,
     );
+    process.exit(1);
+  }
+
+  if (args.as && liveNumbers.has(args.as)) {
+    console.error(`\nNumber ${args.as} is already in use. Pick another.\n`);
     process.exit(1);
   }
 
@@ -317,6 +345,9 @@ async function main() {
       "orders",
       copyRow(order as Record<string, unknown>, orderCols, {
         client_id: clientId,
+        /* --as puts it back under a free number, for when the shop was
+           renumbered after the deletion and the old one is taken. */
+        order_no: args.as ?? order.order_no,
       }),
     );
 
@@ -363,7 +394,9 @@ async function main() {
   live.close();
 
   console.log(
-    `\n  Restored order ${order.order_no} with ${backItems} garment(s).` +
+    `\n  Restored as ${args.as ?? order.order_no}` +
+      `${args.as ? ` (it was ${order.order_no})` : ""}` +
+      ` with ${backItems} garment(s).` +
       `${clientRestored ? "\n  The client was gone too, and came back with it." : ""}` +
       `\n  integrity_check: ${ok}, foreign_key_check: ${orphans.length === 0 ? "clean" : "PROBLEMS"}\n`,
   );
