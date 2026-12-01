@@ -355,6 +355,32 @@ block on it. That is the courtesy; the marker file is the guarantee.
 The watchdog uses it too: if a restart does not bring the app back, it repairs
 before giving up and asking for a person.
 
+## Putting back an order deleted by mistake
+
+```powershell
+cd C:\ArsuAtelierpp
+npm run db:restore-order                              # lists what is missing
+npm run db:restore-order -- --order 1104              # shows what it would do
+npm run db:restore-order -- --order 1104 --yes        # does it
+```
+
+Do NOT restore the whole backup for this. It would put the order back and
+throw away everything entered since, which is a worse mistake than the one
+being fixed.
+
+This copies ONE order out of the newest backup that still has it - its
+garments, their frozen measurements, the payments, the charges and the status
+history - and puts it in the live database with fresh ids. The order NUMBER is
+kept, because that is what the client's paper says, and it refuses if that
+number is in use.
+
+The client is matched to the one already here, by phone and then by name, so a
+restore does not leave a second copy of the same person. If the client was
+deleted too, they come back with the order.
+
+Backs the live database up first, runs as one transaction, and checks
+integrity and foreign keys afterwards.
+
 ## Renumbering the orders already entered
 
 The app only ever numbers NEW orders, on purpose: a bill in a client's hand
